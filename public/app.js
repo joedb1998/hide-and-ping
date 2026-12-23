@@ -121,13 +121,13 @@
     if (areaBounds && (!prev || a.type === 'circle' && S.phase === 'lobby' && !map.getBounds().contains(areaBounds) || S.phase !== 'lobby' && prev.includes('"lobby"'))) fitArea();
   }
   let areaBounds = null;
-  function fitArea() { if (areaBounds) { map.invalidateSize(); const g = S.phase !== 'lobby'; map.fitBounds(areaBounds, { paddingTopLeft: [20, g ? 105 : 20], paddingBottomRight: [20, g ? $('dock').parentNode.offsetHeight + 10 : 20] }); } }
+  function fitArea() { if (areaBounds) { map.invalidateSize(); const g = S.phase !== 'lobby'; map.fitBounds(areaBounds, { animate: false, paddingTopLeft: [20, g ? 105 : 20], paddingBottomRight: [20, g ? $('dock').parentNode.offsetHeight + 10 : 20] }); } }
   const tag = (name, small, c) => L.divIcon({ className: '', iconSize: [0, 0], html: `<div class="pinm" style="--c:${c}"><b>${esc(name)}${small ? `<small>${esc(small)}</small>` : ''}</b></div>` });
   const dot = (c, n) => L.divIcon({ className: 'dot', iconSize: [n, n] });
   function drawMe() {
     const p = sim ? sim.where() : pos; if (!p || !map || !S) return;
     const c = S.me.role === 'seeker' ? RED : BLUE;
-    if (!meL) { meL = L.marker(p, { icon: dot(c, 22), zIndexOffset: 1000, interactive: false }).addTo(map); accL = L.circle(p, { radius: 1, stroke: false, fillOpacity: .15, interactive: false }).addTo(map); if (!S.area && !centred) map.setView(p, 16); centred = true; }
+    if (!meL) { meL = L.marker(p, { icon: dot(c, 22), zIndexOffset: 1000, interactive: false }).addTo(map); accL = L.circle(p, { radius: 1, stroke: false, fillOpacity: .15, interactive: false }).addTo(map); if (!S.area && !centred) map.setView(p, 16, { animate: false }); centred = true; }
     meL.setLatLng(p); meL.getElement().style.setProperty('--c', c); accL.setLatLng(p).setRadius(sim && !sim.following() ? 1 : pos ? pos.acc : 1).setStyle({ fillColor: c });
   }
   function drawLive() {
