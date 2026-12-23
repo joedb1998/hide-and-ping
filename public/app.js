@@ -53,15 +53,15 @@
   /* ---- GPS and keeping the screen awake ---- */
   let watch = null, lastSent = 0, lock = null;
   function startGps() {
-    if (watch != null || sim) return;
+    if (watch != null || sim && !sim.real) return;
     if (!navigator.geolocation || !isSecureContext) { posErr = 'GPS needs the https:// link. Open the game from the link the host shared.'; return; }
-    watch = navigator.geolocation.watchPosition(p => { pos = { lat: p.coords.latitude, lng: p.coords.longitude, acc: p.coords.accuracy }; const had = posErr; posErr = ''; sendPos(); drawMe(); if (had) render(); },
-      e => { posErr = e.code === 1 ? 'Location is blocked. Allow location for this site in your browser settings, then reload.' : 'Looking for GPS. Being outdoors helps.'; if (S) render(); },
+    watch = navigator.geolocation.watchPosition(p => { pos = { lat: p.coords.latitude, lng: p.coords.longitude, acc: p.coords.accuracy }; const had = posErr; posErr = ''; if (sim) sim.gps(pos); else sendPos(); drawMe(); if (had) render(); },
+      e => { if (sim && e.code !== 1) return; posErr = e.code === 1 ? 'Location is blocked. Allow location for this site in your browser settings, then reload.' : 'Looking for GPS. Being outdoors helps.'; if (S) render(); },
       { enableHighAccuracy: true, maximumAge: 1000, timeout: 20000 });
   }
   function stopGps() { if (watch != null) navigator.geolocation.clearWatch(watch); watch = null; pos = null; posErr = ''; if (lock) lock.release().catch(() => {}); lock = null; }
   function sendPos(force) { const t = Date.now(); if (pos && (force || t - lastSent > 1500)) { lastSent = t; send({ t: 'pos', ...pos }); } }
-  async function awake() { if (lock || sim || !S || document.hidden || !navigator.wakeLock) return; try { lock = await navigator.wakeLock.request('screen'); lock.onrelease = () => lock = null; } catch {} }
+  async function awake() { if (lock || sim && !sim.real || !S || document.hidden || !navigator.wakeLock) return; try { lock = await navigator.wakeLock.request('screen'); lock.onrelease = () => lock = null; } catch {} }
   document.addEventListener('visibilitychange', () => { if (!document.hidden && S) { awake(); if (!sim && ws && ws.readyState > 1) connect({ t: 'resume', code: store.get('room'), token: store.get('tok') }); } });
   setInterval(() => sendPos(), 5000);
 
@@ -109,7 +109,7 @@
     const p = sim ? sim.where() : pos; if (!p || !map || !S) return;
     const c = S.me.role === 'seeker' ? RED : BLUE;
     if (!meL) { meL = L.marker(p, { icon: dot(c, 22), zIndexOffset: 1000, interactive: false }).addTo(map); accL = L.circle(p, { radius: 1, stroke: false, fillOpacity: .15, interactive: false }).addTo(map); if (!S.area && !centred) map.setView(p, 16); centred = true; }
-    meL.setLatLng(p); meL.getElement().style.setProperty('--c', c); accL.setLatLng(p).setRadius(sim ? 1 : p.acc).setStyle({ fillColor: c });
+    meL.setLatLng(p); meL.getElement().style.setProperty('--c', c); accL.setLatLng(p).setRadius(sim && !sim.following() ? 1 : pos ? pos.acc : 1).setStyle({ fillColor: c });
   }
   function drawLive() {
     if (!map || !S) return; live.clearLayers();
@@ -136,7 +136,7 @@
     screen(S.phase === 'lobby' ? 'lobby' : 'game'); initMap(); map.invalidateSize(); dockKey = '';
     if (!was) { startGps(); if (S.area && S.area.type === 'poly' && isHost()) { mode = 'poly'; pts = S.area.pts.slice(); } }
     awake(); if (S.phase === 'ended' || S.phase === 'lobby') { $('pocket').hidden = true; if ($('menu').open) $('menu').close(); } else if ($('invite').open) $('invite').close();
-    if (S.phase === 'hiding' && sim) toast(S.me.role === 'seeker' ? 'You are the seeker. Wait for the count, then tap the map to walk.' : 'You are hiding. Tap the map to walk.', 6000);
+    if (S.phase === 'hiding' && sim) toast((S.me.role === 'seeker' ? 'You are the seeker. Wait for the count, then ' : 'You are hiding. ') + (sim.real ? 'walk for real, or tap the map to pretend.' : 'tap the map to walk.'), 6000);
   }
   function render() {
     if (!S) return; drawArea(); drawMe();
@@ -233,7 +233,7 @@
   $('practice').onclick = () => { unlock(); const name = $('myname').value.trim() || 'Player'; const go = home => { $('practice').disabled = false; $('homenote').textContent = ''; if (!S && !sim) { sim = Practice.start(name, got, home); if (!home && !window.PRACTICE_ONLY) toast("Couldn't get your location, so this is a made-up park.", 6000); } };
     if (window.PRACTICE_ONLY || !navigator.geolocation || !isSecureContext) return go();
     $('practice').disabled = true; $('homenote').textContent = 'Finding your area…';
-    navigator.geolocation.getCurrentPosition(p => go({ lat: p.coords.latitude, lng: p.coords.longitude }), () => go(), { enableHighAccuracy: true, timeout: 12000, maximumAge: 60000 });
+    navigator.geolocation.getCurrentPosition(p => go({ lat: p.coords.latitude, lng: p.coords.longitude, acc: p.coords.accuracy }), () => go(), { enableHighAccuracy: true, timeout: 12000, maximumAge: 5000 });
   };
   const link = () => location.origin + '/#' + S.code;
   $('share').onclick = () => { const q = qrcode(0, 'M'); q.addData(link()); q.make(); $('qr').innerHTML = q.createSvgTag({ cellSize: 4, margin: 0, scalable: true }); $('ilink').textContent = link(); $('sendlink').hidden = !navigator.share; $('invite').showModal(); };
@@ -249,12 +249,18 @@
   $('radius').onchange = () => $('radius').blur();
   $('undo').onclick = () => { pts.pop(); sendPoly(); lobby(); }; $('clear').onclick = () => { pts = []; sendPoly(); lobby(); }; $('fit').onclick = () => { mode = 'circle'; pts = []; send({ t: 'fit' }); };
   $('start').onclick = () => { unlock(); send({ t: 'start' }); }; $('again').onclick = () => send({ t: 'again' });
-  $('follow').onclick = () => { const p = sim ? sim.where() : pos; p ? map.setView(p, Math.max(map.getZoom(), 17)) : toast('No GPS fix yet.'); }; $('whole').onclick = fitArea;
+  $('follow').onclick = () => { if (sim && sim.real) sim.home(); const p = sim ? sim.where() : pos; p ? map.setView(p, Math.max(map.getZoom(), 17)) : toast('No GPS fix yet.'); }; $('whole').onclick = fitArea;
   $('pocketbtn').onclick = () => { clock(); $('pocket').hidden = false; }; hold($('unpocket'), () => $('pocket').hidden = true);
   addEventListener('resize', () => map && map.invalidateSize());
 
   if (!window.PRACTICE_ONLY) {
     $('privlink').hidden = false; if (navigator.serviceWorker) navigator.serviceWorker.register('sw.js').catch(() => {});
+    // Pick up new versions by itself, but only on the home screen so it never interrupts a game.
+    const fresh = async () => {
+      if (S || sim || want || document.hidden || $('rules').open || document.activeElement === $('joincode')) return;
+      try { const r = await fetch('version', { cache: 'no-store' }), v = r.ok && (await r.text()).trim(); if (v && window.APP_VERSION && v !== window.APP_VERSION && !S && !sim && !want && store.get('ver') !== v) { store.set('ver', v); location.reload(); } } catch {}
+    };
+    setInterval(fresh, 60000); document.addEventListener('visibilitychange', fresh); $('myname').addEventListener('input', () => store.set('name', $('myname').value.trim() || null));
     let ask; addEventListener('beforeinstallprompt', e => { e.preventDefault(); ask = e; $('install').hidden = false; });
     $('install').onclick = () => { ask.prompt(); $('install').hidden = true; }; addEventListener('appinstalled', () => $('install').hidden = true);
     addEventListener('hashchange', () => { const h = location.hash.slice(1).toUpperCase(); if (!S && /^[A-Z]{5}$/.test(h)) { $('joincode').value = h; $('homenote').textContent = 'Type your name and tap Join lobby.'; } });
