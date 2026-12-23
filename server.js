@@ -1,6 +1,6 @@
 const http = require('http'), fs = require('fs'), path = require('path'), { WebSocketServer } = require('ws'), { randomInt } = require('crypto'), { Hub } = require('./public/game.js');
 const PUB = path.join(__dirname, 'public'), PORT = process.env.PORT || 3000, VERSION = process.env.RENDER_GIT_COMMIT || 'dev';
-const TYPES = { '.html': 'text/html; charset=utf-8', '.js': 'text/javascript; charset=utf-8', '.css': 'text/css', '.png': 'image/png', '.webmanifest': 'application/manifest+json' };
+const TYPES = { '.html': 'text/html; charset=utf-8', '.js': 'text/javascript; charset=utf-8', '.css': 'text/css', '.png': 'image/png', '.json': 'application/json', '.apk': 'application/vnd.android.package-archive', '.webmanifest': 'application/manifest+json' };
 
 // Picture and text shown when someone pastes the link into a chat.
 function shareTags(req) {
@@ -11,6 +11,11 @@ function shareTags(req) {
 const server = http.createServer((req, res) => {
   let p; try { p = decodeURIComponent(req.url.split('?')[0]); } catch { res.writeHead(400); return res.end(); }
   if (p === '/healthz') return res.end('ok');
+  if (p === '/api/pos' && req.method === 'POST') {
+    let body = ''; req.on('data', d => { body += d; if (body.length > 2000) req.destroy(); });
+    req.on('end', () => { let r = { on: false }; try { r = hub.native(JSON.parse(body) || {}); } catch {} res.writeHead(200, { 'Content-Type': 'application/json', 'Cache-Control': 'no-store' }); res.end(JSON.stringify(r)); });
+    return;
+  }
   if (p === '/version') { res.writeHead(200, { 'Content-Type': 'text/plain', 'Cache-Control': 'no-store' }); return res.end(VERSION); }
   if (p === '/config.js') { res.writeHead(200, { 'Content-Type': TYPES['.js'], 'Cache-Control': 'no-cache' }); return res.end('window.PRACTICE_ONLY = false;window.APP_VERSION = ' + JSON.stringify(VERSION) + ';' + (process.env.TILE_URL ? 'window.TILE_URL = ' + JSON.stringify(process.env.TILE_URL) + ';' : '')); }
   const file = path.join(PUB, p === '/' ? 'index.html' : p);

@@ -8,6 +8,8 @@
   const now = () => Date.now() + offset;
   const isHost = () => S && S.host === S.me.id;
 
+  const App = window.HPApp; let appGame = '';   // the Android app, when the page runs inside it
+
   /* ---- connection ---- */
   const send = m => sim ? sim.send(m) : ws && ws.readyState === 1 && ws.send(JSON.stringify(m));
   function connect(first) {
@@ -22,6 +24,7 @@
     };
   }
   function reset(text) {
+    if (App && appGame) App.stop(); appGame = '';
     if (sim) sim.stop(); sim = null; want = null; if (ws) { ws.onclose = null; ws.close(); ws = null; }
     if (S) store.set('tok', null); S = null; mates = []; near = []; stopGps(); clearMap(); screen('home'); $('net').hidden = true; $('homenote').textContent = text || '';
     if (location.hash) history.replaceState(null, '', location.pathname);
@@ -29,7 +32,7 @@
   function got(m) {
     if (m.t === 'state') {
       const was = S; offset = m.now - Date.now(); S = m;
-      if (!sim) { store.set('tok', m.me.token); store.set('room', m.code); }
+      if (!sim) { store.set('tok', m.me.token); store.set('room', m.code); if (App && appGame !== m.me.token) App.play(m.code, appGame = m.me.token); }
       if (!was || was.phase !== m.phase) phase(was); render();
     } else if (m.t === 'error') {
       if (m.code === 'gone') reset(m.text); else if (!S) { reset(m.text); } else toast(m.text);
@@ -56,7 +59,7 @@
     if (watch != null || sim && !sim.real) return;
     if (!navigator.geolocation || !isSecureContext) { posErr = 'GPS needs the https:// link. Open the game from the link the host shared.'; return; }
     watch = navigator.geolocation.watchPosition(p => { pos = { lat: p.coords.latitude, lng: p.coords.longitude, acc: p.coords.accuracy }; const had = posErr; posErr = ''; if (sim) sim.gps(pos); else sendPos(); drawMe(); if (had) render(); },
-      e => { if (sim && e.code !== 1) return; posErr = e.code === 1 ? 'Location is blocked. Allow location for this site in your browser settings, then reload.' : 'Looking for GPS. Being outdoors helps.'; if (S) render(); },
+      e => { if (sim && e.code !== 1) return; posErr = e.code === 1 ? 'Location is blocked. ' + (App ? 'Allow it for Hide and Ping in your phone settings.' : 'Allow location for this site in your browser settings, then reload.') : 'Looking for GPS. Being outdoors helps.'; if (S) render(); },
       { enableHighAccuracy: true, maximumAge: 1000, timeout: 20000 });
   }
   function stopGps() { if (watch != null) navigator.geolocation.clearWatch(watch); watch = null; pos = null; posErr = ''; if (lock) lock.release().catch(() => {}); lock = null; }
@@ -255,8 +258,8 @@
     navigator.geolocation.getCurrentPosition(p => go({ lat: p.coords.latitude, lng: p.coords.longitude, acc: p.coords.accuracy }), () => go(), { enableHighAccuracy: true, timeout: 12000, maximumAge: 5000 });
   };
   const link = () => location.origin + '/#' + S.code;
-  $('share').onclick = () => { const q = qrcode(0, 'M'); q.addData(link()); q.make(); $('qr').innerHTML = q.createSvgTag({ cellSize: 4, margin: 0, scalable: true }); $('ilink').textContent = link(); $('sendlink').hidden = !navigator.share; $('invite').showModal(); };
-  $('sendlink').onclick = () => navigator.share({ title: 'Hide and Ping', text: 'Join my hide and seek game. Code ' + S.code, url: link() }).catch(() => {});
+  $('share').onclick = () => { const q = qrcode(0, 'M'); q.addData(link()); q.make(); $('qr').innerHTML = q.createSvgTag({ cellSize: 4, margin: 0, scalable: true }); $('ilink').textContent = link(); $('sendlink').hidden = !navigator.share && !App; $('invite').showModal(); };
+  $('sendlink').onclick = () => App ? App.share('Join my hide and seek game. Code ' + S.code + '\n' + link()) : navigator.share({ title: 'Hide and Ping', text: 'Join my hide and seek game. Code ' + S.code, url: link() }).catch(() => {});
   $('copylink').onclick = async () => { try { await navigator.clipboard.writeText(link()); $('copylink').textContent = 'Copied'; } catch { $('copylink').textContent = 'Press and hold the link to copy it'; } setTimeout(() => $('copylink').textContent = 'Copy link', 2500); };
   $('closeinvite').onclick = () => $('invite').close();
   const leave = () => { send({ t: 'leave' }); const a = sim, b = ws; if (S) setTimeout(() => S && sim === a && ws === b && reset(), 400); };
@@ -273,7 +276,9 @@
   addEventListener('resize', () => map && map.invalidateSize());
 
   if (!window.PRACTICE_ONLY) {
-    $('privlink').hidden = false; if (navigator.serviceWorker) navigator.serviceWorker.register('sw.js').catch(() => {});
+    $('privlink').hidden = false; if (App) $('locktip').textContent = "You can also lock your phone. The app keeps your GPS going and buzzes when it pings.";
+    else if (/Android/.test(navigator.userAgent)) $('getapp').hidden = false;
+    if (navigator.serviceWorker) navigator.serviceWorker.register('sw.js').catch(() => {});
     // Pick up new versions by itself, but only on the home screen so it never interrupts a game.
     const fresh = async () => {
       if (S || sim || want || document.hidden || $('rules').open || document.activeElement === $('joincode')) return;

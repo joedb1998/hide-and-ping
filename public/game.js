@@ -52,6 +52,18 @@
       const { room, p } = at, fn = this['on_' + m.t];
       if (typeof fn === 'function') { fn.call(this, room, p, m); if (room.dirty) this.push(room); }
     }
+    // The Android app reports here while the phone is locked, and gets back anything worth buzzing about.
+    native(m) {
+      const room = this.rooms.get(String(m.code || '')), p = room && typeof m.token === 'string' && [...room.players.values()].find(q => q.token === m.token), now = this.now();
+      if (!p) return { on: false };
+      p.appAt = now; if (p.offAt) p.offAt = now;
+      const age = num(m.age, 0, 864e5) ? m.age : 0;
+      if (num(m.lat, -90, 90) && num(m.lng, -180, 180) && (!p.pos || now - age > p.pos.at)) {
+        const first = !p.pos; p.pos = { lat: m.lat, lng: m.lng, acc: num(m.acc, 0, 1e5) ? m.acc : 50, at: now - age }; if (first) this.push(room);
+      }
+      const seen = num(m.seen, 0, 1e9) ? m.seen : p.noteId || 0;
+      return { on: true, i: p.noteId || 0, notes: (p.notes || []).filter(n => n.i > seen) };
+    }
     err(conn, text, code) { this.send(conn, { t: 'error', text, code }); }
     name(n) { return String(n || '').replace(/[\u0000-\u001f\u200b-\u200f\u202a-\u202e]/g, '').trim().slice(0, 16); }
 
@@ -246,12 +258,19 @@
       room.matesAt = now; const sk = [...room.players.values()].filter(p => p.role === 'seeker'); if (sk.length < 2) return;
       for (const p of sk) if (p.conn != null) this.send(p.conn, { t: 'mates', list: sk.filter(q => q !== p && q.pos).map(q => ({ id: q.id, name: q.name, lat: q.pos.lat, lng: q.pos.lng })) });
     }
-    event(room, kind, text, who) { for (const p of room.players.values()) if (p.conn != null && (!who || who(p))) this.send(p.conn, { t: 'event', kind, text }); }
+    event(room, kind, text, who) {
+      for (const p of room.players.values()) if (!who || who(p)) {
+        if (p.conn != null) this.send(p.conn, { t: 'event', kind, text });
+        const note = kind === 'ping' ? ['Ping!', p.role === 'seeker' ? 'Hiders are on the map. Open it to see them.' : 'Open the map to see roughly where the seeker was.']
+          : kind === 'close' ? ['Seeker close! Your code is ' + p.pin, "If you're tagged, let them type it in."] : text && ['Hide and Ping', text];
+        if (note) { p.noteId = (p.noteId || 0) + 1; p.notes = [...(p.notes || []), { i: p.noteId, kind, title: note[0], text: note[1] }].slice(-5); }
+      }
+    }
 
     push(room) {
       room.dirty = false; const now = this.now(), i = room.intel;
       const players = [...room.players.values()].map(p => ({
-        id: p.id, name: p.name, online: p.conn != null, pick: p.pick, role: p.role, first: p.first,
+        id: p.id, name: p.name, online: p.conn != null || now - (p.appAt || 0) < 20e3, pick: p.pick, role: p.role, first: p.first,
         gps: room.phase === 'lobby' ? !!p.pos : undefined, caughtAt: p.caughtAt, by: p.by
       }));
       for (const p of room.players.values()) {

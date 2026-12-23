@@ -33,6 +33,13 @@ hub.handle('b', { t: 'catch', pin }); assert.equal(last('b').players[0].by, 'Bob
 hub.handle('c', { t: 'caught' }); hub.handle('d', { t: 'caught' }); assert.equal(last('b').winner, 'seekers');
 hub.handle('a2', { t: 'again' }); hub.handle('a2', { t: 'settings', set: { caught: 'join', gameSec: 60 } }); hub.handle('a2', { t: 'start' }); run(61);
 const hid = ['a2', 'b', 'c', 'd'].filter(c => last(c).me.role === 'hider'); hub.handle(hid[0], { t: 'caught' }); assert.equal(last(hid[0]).me.role, 'seeker'); run(61); assert.equal(last('b').winner, 'hiders');
+// The Android app keeps a player in the game while the page is asleep
+const tok = last('b').me.token; hub.handle('b', { t: 'again' }); hub.handle('a2', { t: 'again' });
+let r = hub.native({ code, token: tok, seen: -1, ...shift(c0, 7, 0), acc: 4 }); assert.equal(r.on, true); assert.equal(r.notes.length, 0); assert.equal(hub.native({ code, token: 'x' }).on, false);
+hub.handle('a2', { t: 'settings', set: { caught: 'out', gameSec: 600, hideSec: 10, pingSec: 30 } }); hub.handle('a2', { t: 'pick', id: last('a2').me.id }); hub.handle('a2', { t: 'start' }); hub.close('b');
+for (let i = 0; i < 45; i++) { clock += 1000; hub.tick(); r = hub.native({ code, token: tok, seen: r.i, ...shift(c0, 300, i), acc: 4 }); if (r.notes.some(n => n.title === 'Ping!')) break; }
+assert(r.notes.some(n => n.title === 'Ping!')); assert(last('a2').intel.list.some(x => Math.abs(dist(c0, x) - 300) < 5), 'locked phone is still pinged');
+hub.handle('b', { t: 'resume', code, token: tok }); hub.handle('a2', { t: 'end' });
 const sq = { type: 'poly', pts: [[-100, -100], [100, -100], [100, 100], [-100, 100]].map(p => shift(c0, ...p)) };
 assert.equal(outside(sq, c0), 0); assert(Math.abs(outside(sq, shift(c0, 150, 0)) - 50) < 1);
 for (const c of ['a2', 'b', 'c', 'd']) hub.handle(c, { t: 'leave' }); assert.equal(hub.rooms.size, 0);

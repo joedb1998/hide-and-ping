@@ -34,6 +34,7 @@ label{font-weight:500;font-size:15px}
 #home .in{background:var(--paper);padding:26px 20px 32px}
 #home .in>div{max-width:480px;margin:auto;display:grid;gap:14px}
 #home h1{font-size:clamp(38px,11vw,52px)}
+#getapp{display:grid;place-content:center;min-height:48px;border-radius:14px;background:#2f7a3c;color:#fff;font-weight:700;text-decoration:none}
 #joincode{text-transform:uppercase;font-weight:900;letter-spacing:.12em}
 #home ol{margin:0;padding-left:22px;color:var(--soft);display:grid;gap:6px;font-size:15px}
 @media(min-width:900px){#home{grid-template:100%/1.15fr 1fr}#art{height:auto;align-self:end}#home .in{display:grid;align-items:center}#home .in>div{width:100%}}
@@ -67,6 +68,7 @@ label{font-weight:500;font-size:15px}
 <button id="create" class="main">Create a lobby</button>
 <button id="practice">Practice against bots</button>
 <p id="homenote" role="status"></p>
+<a id="getapp" hidden href="download.html">Get the Android app</a>
 <button id="install" hidden>Add to home screen</button>
 <ol><li>One person creates a lobby and sets the area on the map.</li><li>Hiders get a head start. Seekers wait.</li><li>Each ping shows seekers where hiders are, and gives hiders a rough idea of where the seeker was.</li><li>When a seeker gets close, the hider's catch code pops up. Tag them, then type it in.</li></ol>
 <p id="privlink" hidden><a href="privacy.html">Privacy</a></p>
@@ -145,7 +147,7 @@ body[data-screen=game] .leaflet-bottom{bottom:var(--dock,150px)}
 </div>
 <div id="flash"></div>
 <div id="over" hidden><div><h2 id="ohead"></h2><p id="osub"></p><ul id="olist"></ul><button id="again" class="main">Back to lobby</button><button id="leave2">Leave</button></div></div>
-<div id="pocket" hidden><p id="pktxt"></p><b id="pktime"></b><p>Keep the app open like this. If you lock the phone, your GPS stops.</p><button class="hold" id="unpocket"><i></i><span>Hold to open the map</span></button></div>
+<div id="pocket" hidden><p id="pktxt"></p><b id="pktime"></b><p id="locktip">Keep the app open like this. If you lock the phone, your GPS stops.</p><button class="hold" id="unpocket"><i></i><span>Hold to open the map</span></button></div>
 <dialog id="invite"><div><h3>Invite players</h3><p>Scan this with a phone camera, or send the link.</p><div id="qr"></div><p id="ilink"></p><button id="sendlink" class="blue">Send link</button><button id="copylink">Copy link</button><button id="closeinvite">Done</button></div></dialog>
 <dialog id="rules"><div><h3>Before you play</h3><p>This game shares your location with the people in your lobby when it pings. It stops when you leave.</p><p>Watch for traffic and look up while you run. Stay off private land. Under 16s should have an adult's OK.</p><button id="agree" class="main">OK, let's play</button><button id="disagree">Not now</button></div></dialog>
 <dialog id="menu"><div><h3>Game menu</h3><button id="endgame" class="red hold"><i></i><span>Hold to end the game for everyone</span></button><button id="leavegame" class="hold"><i></i><span>Hold to leave the game</span></button><button id="closemenu">Keep playing</button></div></dialog>

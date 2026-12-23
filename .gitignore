@@ -1,1 +1,8 @@
 node_modules/
+out/
+android/.gradle/
+android/**/build/
+ios/build/
+ios/*.xcodeproj/
+ios/App/Info.plist
+*.keystore
