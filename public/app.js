@@ -67,15 +67,34 @@
 
   /* ---- map ---- */
   let map, base, areaL, meL, accL, live, intelL, mode = 'circle', pts = [], drawn = '', centred = false;
+  // The real map is drawn on the phone from map data, so it stays sharp on any screen. Picture tiles are the backup.
+  const bigger = v => typeof v === 'number' ? v * 1.3 : Array.isArray(v) && v[0] === 'interpolate' ? v.map((x, i) => i > 3 && i % 2 === 0 ? bigger(x) : x) : v;
+  const script = src => new Promise((ok, no) => { const el = document.createElement('script'); el.src = src; el.onload = ok; el.onerror = no; document.head.append(el); });
+  let drawing;
+  const sharpStyle = () => drawing = drawing || (async () => {
+    if (window.TILE_URL || !document.createElement('canvas').getContext('webgl2')) throw 0;
+    const [style] = await Promise.all([fetch('https://tiles.openfreemap.org/styles/liberty').then(r => r.ok ? r.json() : Promise.reject()), script('maplibre-4.7.1/maplibre-gl.js').then(() => script('maplibre-4.7.1/leaflet-maplibre-gl.js'))]);
+    for (const l of style.layers) if (l.layout && l.layout['text-field']) {
+      if (!/shield/.test(l.id)) l.layout['text-size'] = bigger(l.layout['text-size'] || 16);
+      if (/^highway-name/.test(l.id)) { l.minzoom = Math.max(12, (l.minzoom || 13) - 1); l.paint = { ...l.paint, 'text-color': '#2b2822', 'text-halo-color': '#fff', 'text-halo-width': 2 }; }
+    }
+    return style;
+  })().catch(e => { drawing = null; throw e; });
+  function realMap() {
+    const g = L.layerGroup().addTo(map), late = new Promise((_, no) => setTimeout(no, 9000));
+    Promise.race([sharpStyle(), late]).then(style => base === g && g.addLayer(L.maplibreGL({ style, attributionControl: { customAttribution: '<a href="https://openfreemap.org">OpenFreeMap</a> &copy; <a href="https://www.openmaptiles.org/">OpenMapTiles</a> Data from <a href="https://www.openstreetmap.org/copyright">OpenStreetMap</a>' } })))
+      .catch(() => base === g && !g.getLayers().length && g.addLayer(L.tileLayer(window.TILE_URL || 'https://tile.openstreetmap.org/{z}/{x}/{y}.png', { maxNativeZoom: 19, maxZoom: 20, attribution: '&copy; <a href="https://www.openstreetmap.org/copyright">OpenStreetMap</a>' })));
+    return g;
+  }
   function initMap() {
     if (!map) {
-      map = L.map('map', { zoomControl: false, doubleClickZoom: false, zoomSnap: .25 }).setView([53.8, -1.55], 13);
+      map = L.map('map', { zoomControl: false, doubleClickZoom: false, zoomSnap: .25, maxZoom: 20 }).setView([53.8, -1.55], 13);
       areaL = L.featureGroup().addTo(map); intelL = L.layerGroup().addTo(map); live = L.layerGroup().addTo(map); map.on('click', tap);
     }
     if (!base) {
       if (sim) map.setView(sim.origin, 15.5);
       if (sim && !sim.real) { base = sim.layer(map); map.attributionControl.setPrefix(false).addAttribution(''); }
-      else base = L.tileLayer(window.TILE_URL || 'https://tile.openstreetmap.org/{z}/{x}/{y}.png', { maxZoom: 19, attribution: '&copy; <a href="https://www.openstreetmap.org/copyright">OpenStreetMap</a>' }).addTo(map);
+      else base = realMap();
     }
   }
   function clearMap() { if (!map) return; for (const l of [areaL, intelL, live]) l.clearLayers(); for (const l of [base, meL, accL]) if (l) l.remove(); base = meL = accL = null; drawn = ''; centred = false; pts = []; mode = 'circle'; }
@@ -91,12 +110,12 @@
   function sendPoly() { send({ t: 'area', area: pts.length >= 3 ? { type: 'poly', pts } : null }); drawArea(); }
   function drawArea() {
     if (!S || !map) return; const key = JSON.stringify([S.area, pts, mode, S.phase]); if (key === drawn) return;
-    const prev = drawn; drawn = key; areaL.clearLayers(); const st = { color: '#1c1a17', weight: 4, fillColor: '#ffd02e', fillOpacity: S.phase === 'lobby' ? .28 : 0, smoothFactor: 0, interactive: false }, a = S.area;
+    const prev = drawn; drawn = key; areaL.clearLayers(); const st = { color: '#1c1a17', weight: 4, fillColor: '#ffd02e', fillOpacity: S.phase === 'lobby' ? .14 : 0, smoothFactor: 0, interactive: false }, a = S.area;
     if (a) {
       const ring = a.type === 'circle' ? Array.from({ length: 72 }, (_, i) => { const q = Game.shift(a, a.r * Math.cos(i * Math.PI / 36), a.r * Math.sin(i * Math.PI / 36)); return [q.lat, q.lng]; }) : a.pts.map(p => [p.lat, p.lng]);
       const world = [[85, -720], [85, 720], [-85, 720], [-85, -720]];
-      L.polygon([world, ring], { stroke: false, smoothFactor: 0, fillColor: '#1c1a17', fillOpacity: S.phase === 'lobby' ? .12 : .32, interactive: false }).addTo(areaL);
-      const edge = L.polygon(ring, st).addTo(areaL); areaBounds = edge.getBounds();
+      L.polygon([world, ring], { stroke: false, smoothFactor: 0, fillColor: '#1c1a17', fillOpacity: S.phase === 'lobby' ? .1 : .22, interactive: false }).addTo(areaL);
+      const edge = (a.type === 'circle' ? L.circle(a, { ...st, radius: a.r }) : L.polygon(ring, st)).addTo(areaL); areaBounds = edge.getBounds();
     } else areaBounds = null;
     if (mode === 'poly' && S.phase === 'lobby' && isHost()) pts.forEach(p => L.circleMarker(p, { radius: 7, color: '#fff', weight: 2, fillColor: RED, fillOpacity: 1, interactive: false }).addTo(areaL));
     if (areaBounds && (!prev || a.type === 'circle' && S.phase === 'lobby' && !map.getBounds().contains(areaBounds) || S.phase !== 'lobby' && prev.includes('"lobby"'))) fitArea();
@@ -136,7 +155,7 @@
     screen(S.phase === 'lobby' ? 'lobby' : 'game'); initMap(); map.invalidateSize(); dockKey = '';
     if (!was) { startGps(); if (S.area && S.area.type === 'poly' && isHost()) { mode = 'poly'; pts = S.area.pts.slice(); } }
     awake(); if (S.phase === 'ended' || S.phase === 'lobby') { $('pocket').hidden = true; if ($('menu').open) $('menu').close(); } else if ($('invite').open) $('invite').close();
-    if (S.phase === 'hiding' && sim) toast((S.me.role === 'seeker' ? 'You are the seeker. Wait for the count, then ' : 'You are hiding. ') + (sim.real ? 'walk for real, or tap the map to pretend.' : 'tap the map to walk.'), 6000);
+    if (S.phase === 'hiding' && sim) toast((S.me.role === 'seeker' ? 'You are the seeker. Wait for the count. ' : 'You are hiding. ') + (sim.real ? 'Walk for real, or tap the map to pretend.' : 'Tap the map to walk.'), 6000);
   }
   function render() {
     if (!S) return; drawArea(); drawMe();
@@ -240,7 +259,7 @@
   $('sendlink').onclick = () => navigator.share({ title: 'Hide and Ping', text: 'Join my hide and seek game. Code ' + S.code, url: link() }).catch(() => {});
   $('copylink').onclick = async () => { try { await navigator.clipboard.writeText(link()); $('copylink').textContent = 'Copied'; } catch { $('copylink').textContent = 'Press and hold the link to copy it'; } setTimeout(() => $('copylink').textContent = 'Copy link', 2500); };
   $('closeinvite').onclick = () => $('invite').close();
-  const leave = () => { send({ t: 'leave' }); if (S) setTimeout(() => S && reset(), 400); };
+  const leave = () => { send({ t: 'leave' }); const a = sim, b = ws; if (S) setTimeout(() => S && sim === a && ws === b && reset(), 400); };
   $('leave1').onclick = $('leave2').onclick = leave; hold($('leavegame'), leave); hold($('endgame'), () => send({ t: 'end' })); $('closemenu').onclick = () => $('menu').close();
   $('people').onclick = e => { const b = e.target.closest('button'); if (!b) return; if (b.dataset.pick) send({ t: 'pick', id: b.dataset.pick }); if (b.dataset.kick) send({ t: 'kick', id: b.dataset.kick }); };
   $('mcircle').onclick = () => { mode = 'circle'; pts = []; const c = map.getCenter(); setCircle({ lat: c.lat, lng: c.lng }); lobby(); };

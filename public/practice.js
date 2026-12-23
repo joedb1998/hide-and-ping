@@ -11,7 +11,7 @@ window.Practice = (() => {
   <rect x="-390" y="150" width="150" height="95" rx="6" fill="#79b56b" stroke="#fff" stroke-width="4"/><path d="M-315 150V245" stroke="#fff" stroke-width="3"/><circle cx="-315" cy="197" r="16" fill="none" stroke="#fff" stroke-width="3"/>
   <rect x="60" y="190" width="100" height="75" rx="14" fill="#f0c58c"/><circle cx="90" cy="220" r="13" fill="#e5361f"/><rect x="115" y="208" width="30" height="36" fill="#1b56e0"/>
   <g fill="#d9a07c" stroke="#b87b57" stroke-width="4"><rect x="-120" y="-60" width="70" height="44"/><rect x="-250" y="300" width="60" height="50"/><rect x="330" y="50" width="56" height="42"/></g>
-  <g font-family="Rubik,sans-serif" font-size="21" font-weight="500" fill="#3d4a30" text-anchor="middle"><text x="200" y="-175" fill="#1f5672">Duck pond</text><text x="-330" y="-330">North wood</text><text x="300" y="330">Old wood</text><text x="-315" y="272">Pitch</text><text x="110" y="288">Playground</text><text x="-85" y="-72">Café</text><text x="358" y="116">Boat shed</text></g></svg>`;
+  <g font-family="Rubik,sans-serif" font-size="28" font-weight="700" fill="#3d4a30" text-anchor="middle"><text x="200" y="-175" fill="#1f5672">Duck pond</text><text x="-330" y="-330">North wood</text><text x="300" y="330">Old wood</text><text x="-315" y="272">Pitch</text><text x="110" y="288">Playground</text><text x="-85" y="-72">Café</text><text x="358" y="116">Boat shed</text></g></svg>`;
 
   function start(name, onMsg, home) {
     O = home || { lat: 0, lng: 0 };

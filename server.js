@@ -17,7 +17,7 @@ const server = http.createServer((req, res) => {
   if (!file.startsWith(PUB + path.sep)) { res.writeHead(404); return res.end(); }
   fs.readFile(file, (e, buf) => {
     if (e) { res.writeHead(404); return res.end('Not found'); }
-    res.writeHead(200, { 'Content-Type': TYPES[path.extname(file)] || 'application/octet-stream', 'Cache-Control': 'no-cache', 'X-Content-Type-Options': 'nosniff', 'Referrer-Policy': 'strict-origin-when-cross-origin' });
+    res.writeHead(200, { 'Content-Type': TYPES[path.extname(file)] || 'application/octet-stream', 'Cache-Control': /^\/(maplibre-|leaflet\/)/.test(p) ? 'public, max-age=31536000, immutable' : 'no-cache', 'X-Content-Type-Options': 'nosniff', 'Referrer-Policy': 'strict-origin-when-cross-origin' });
     res.end(p === '/' || p === '/index.html' ? String(buf).replace('<!--share-->', shareTags(req)) : buf);
   });
 });

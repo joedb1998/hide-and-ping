@@ -21,7 +21,7 @@ Phones can't use that address, because browsers only allow GPS on https links.
 
 - Phones must keep the game open with the screen on. Browsers stop GPS when the phone locks. Pocket mode blacks out the screen and ignores knocks.
 - Positions stay on the server. A phone is only sent what its player may see, when a ping happens. Nothing is saved to disk.
-- Map tiles come from OpenStreetMap, which is fine for friends. Before a public launch, switch to a tile provider with its own plan: set `TILE_URL` in Render's environment settings, and update the map credit in `public/app.js` to match.
+- The map comes from OpenFreeMap, which is free with no usage limits. If it can't load, the game falls back to OpenStreetMap picture tiles. To use another provider's picture tiles, set `TILE_URL` in Render's environment settings.
 
 ## Files
 
