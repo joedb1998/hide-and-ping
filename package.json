@@ -1,0 +1,17 @@
+{
+  "name": "hide-and-ping",
+  "version": "1.0.0",
+  "private": true,
+  "description": "Real-life hide and seek with a live map",
+  "main": "server.js",
+  "scripts": {
+    "start": "node server.js",
+    "test": "node test.js"
+  },
+  "engines": {
+    "node": ">=18"
+  },
+  "dependencies": {
+    "ws": "^8.23.4"
+  }
+}

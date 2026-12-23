@@ -1,0 +1,154 @@
+<!DOCTYPE html>
+<html lang="en"><head><meta charset="utf-8">
+<title>Hide and Ping</title>
+<meta name="claude:search" content="Real-life hide and seek played on phones with a live GPS map. Players join a lobby with a room code, the host sets the play area, number of seekers and ping timing, and everyone's location is revealed in timed pings. Bright yellow playground look, with a practice game against bots. Similar to manhunt or tag apps.">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<meta name="theme-color" content="#ffd02e"><link rel="manifest" href="manifest.webmanifest"><link rel="icon" href="icon-192.png"><link rel="apple-touch-icon" href="icon-192.png">
+<!--share-->
+<link rel="stylesheet" href="leaflet/leaflet.css">
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Rubik:wght@400;500;700;900&display=swap">
+<style>
+:root{color-scheme:light;--sun:#ffd02e;--ink:#1c1a17;--seek:#e5361f;--hide:#1b56e0;--paper:#fffdf5;--line:#e4dcc0;--soft:#6a624e}
+*{box-sizing:border-box;min-width:0}
+html,body{height:100%}
+body{margin:0;background:var(--sun);color:var(--ink);font:16px/1.45 Rubik,system-ui,sans-serif;overflow:hidden;-webkit-tap-highlight-color:transparent}
+h1,h2,h3,p{margin:0}h1,h2{font-weight:900;line-height:1.02;letter-spacing:-.02em}h3{font-size:17px}
+[hidden]{display:none!important}
+button,input,select{font:inherit;color:inherit}
+button{min-height:48px;border:0;border-radius:14px;padding:10px 18px;font-weight:700;background:#f3e7bd;cursor:pointer;touch-action:manipulation}
+button.main{background:var(--ink);color:#fff;font-size:18px;min-height:56px}
+button.red{background:var(--seek);color:#fff}button.blue{background:var(--hide);color:#fff}
+button.plain{background:none;text-decoration:underline;text-underline-offset:3px;padding-inline:8px}
+button:disabled{opacity:.45}
+input,select{width:100%;min-height:48px;border:2px solid var(--ink);border-radius:12px;background:#fff;padding:8px 12px;font-size:16px}
+:focus-visible{outline:3px solid var(--hide);outline-offset:2px}
+label{font-weight:500;font-size:15px}
+.row{display:flex;gap:10px;align-items:center}.row>*{flex:1}.row>.fix{flex:none}
+@media (prefers-reduced-motion:reduce){*,*::before,*::after{animation:none!important;transition:none!important}}
+</style></head>
+<body data-screen="home">
+
+<style>
+#home{height:100%;overflow:auto;display:grid;grid-template-rows:max(250px,40vh) auto}
+#art{width:100%;height:100%;display:block}
+#home .in{background:var(--paper);padding:26px 20px 32px}
+#home .in>div{max-width:480px;margin:auto;display:grid;gap:14px}
+#home h1{font-size:clamp(38px,11vw,52px)}
+#joincode{text-transform:uppercase;font-weight:900;letter-spacing:.12em}
+#home ol{margin:0;padding-left:22px;color:var(--soft);display:grid;gap:6px;font-size:15px}
+@media(min-width:900px){#home{grid-template:100%/1.15fr 1fr}#home .in{display:grid;align-items:center}#home .in>div{width:100%}}
+</style>
+<main id="home">
+<svg id="art" viewBox="0 0 400 300" preserveAspectRatio="xMidYMax slice" role="img" aria-label="A seeker counting against a tree while someone peeks out from behind a bush">
+<rect width="400" height="300" fill="#ffd02e"/><circle cx="318" cy="70" r="34" fill="#fff3b8"/>
+<path d="M-60 205Q40 150 150 190T330 170T480 200V300H-60Z" fill="#f2b40f"/>
+<path d="M-60 238Q90 206 210 232T480 222V320H-60Z" fill="#3f8f4a"/><path d="M-60 262Q120 240 260 258T480 250V320H-60Z" fill="#2f7a3c"/>
+<!-- tree -->
+<path d="M92 255Q104 200 98 120H132Q130 205 144 255Z" fill="#8a4b2a"/><path d="M118 120H132Q130 205 144 255H126Q120 200 118 120Z" fill="#6d381e"/>
+<g fill="#2f7a3c"><circle cx="72" cy="92" r="42"/><circle cx="158" cy="92" r="44"/><circle cx="116" cy="58" r="52"/></g><g fill="#4ba457"><circle cx="66" cy="82" r="28"/><circle cx="106" cy="46" r="36"/><circle cx="152" cy="80" r="24"/></g>
+<!-- seeker, face to the tree -->
+<ellipse cx="172" cy="258" rx="36" ry="6" fill="#1f5c2b"/>
+<path d="M160 214L156 256H168L174 224L182 256H194L188 212Z" fill="#1c1a17"/>
+<path d="M152 168Q154 152 172 152Q192 152 194 172L196 218H154Z" fill="#e5361f"/><path d="M180 153Q193 156 194 172L196 218H184Z" fill="#b92513"/>
+<circle cx="164" cy="134" r="19" fill="#f0b48a"/><path d="M147 128Q150 110 168 112Q186 114 184 138Q182 150 174 152Q178 134 164 126Z" fill="#3a2316"/>
+<path d="M186 170Q168 176 148 146" stroke="#e5361f" stroke-width="13" fill="none" stroke-linecap="round"/><circle cx="147" cy="142" r="7.500" fill="#f0b48a"/>
+<g font-family="Rubik,sans-serif" font-weight="900" fill="#1c1a17"><text x="204" y="122" font-size="20">3</text><text x="222" y="104" font-size="26">2</text><text x="246" y="82" font-size="34">1</text></g>
+<!-- hider -->
+<path d="M292 262V206Q292 188 310 188T328 206V262Z" fill="#1b56e0"/><circle cx="310" cy="172" r="19" fill="#8d5a3b"/><path d="M291 168Q292 150 311 150T329 169Q318 158 306 162T291 168Z" fill="#1c1a17"/>
+<g fill="#fff"><circle cx="302" cy="174" r="5"/><circle cx="315" cy="174" r="5"/></g><g fill="#1c1a17"><circle cx="300" cy="174" r="2.400"/><circle cx="313" cy="174" r="2.400"/></g>
+<g fill="#24652f"><circle cx="284" cy="238" r="28"/><circle cx="322" cy="232" r="33"/><circle cx="360" cy="244" r="26"/></g><g fill="#4ba457"><circle cx="278" cy="232" r="17"/><circle cx="314" cy="222" r="19"/><circle cx="354" cy="238" r="15"/></g>
+<rect x="250" y="246" width="150" height="24" fill="#2f7a3c"/>
+</svg>
+<div class="in"><div>
+<h1>Hide and Ping</h1>
+<p>Real-life hide and seek. Everyone's on the map, but only when it pings.</p>
+<label for="myname">Your name</label><input id="myname" maxlength="16" autocomplete="nickname" placeholder="What friends call you">
+<div class="row"><input id="joincode" maxlength="5" autocomplete="off" autocapitalize="characters" spellcheck="false" placeholder="Code" aria-label="Room code"><button id="join" class="blue">Join lobby</button></div>
+<button id="create" class="main">Create a lobby</button>
+<button id="practice">Practice against bots</button>
+<p id="homenote" role="status"></p>
+<button id="install" hidden>Add to home screen</button>
+<ol><li>One person creates a lobby and sets the area on the map.</li><li>Hiders get a head start. Seekers wait.</li><li>Each ping shows seekers where hiders are, and gives hiders a rough idea of where the seeker was.</li><li>When a seeker gets close, the hider's catch code pops up. Tag them, then type it in.</li></ol>
+<p id="privlink" hidden><a href="privacy.html">Privacy</a></p>
+</div></div></main>
+
+<style>
+#play{height:100%;display:grid;position:relative}
+#map{background:#e9e4d3;z-index:0;font-family:inherit}
+body[data-screen=lobby] #play{grid-template-rows:42% minmax(0,1fr)}
+body[data-screen=game] #play{grid-template-rows:minmax(0,1fr)}
+#lobby{background:var(--paper);display:grid;grid-template-rows:minmax(0,1fr) auto}
+#lobby .body{overflow:auto;padding:16px 16px 24px;display:grid;gap:20px;align-content:start}
+#lobby section{display:grid;gap:10px}
+#code{font-size:46px;letter-spacing:.06em}
+#lobby .foot{padding:10px 16px max(12px,env(safe-area-inset-bottom,0px));background:var(--sun);display:grid;gap:4px}
+#lobby .foot p{font-size:14px;text-align:center}
+.tabs{display:flex;background:#f1e9cd;border-radius:14px;padding:4px}.tabs button{flex:1;background:none;min-height:44px;padding:6px}.tabs button[aria-pressed=true]{background:var(--ink);color:#fff}
+input[type=range]{padding:0;border:0;background:none;accent-color:var(--seek);min-height:44px}
+#people{list-style:none;margin:0;padding:0;display:grid}
+#people li{display:flex;align-items:center;gap:10px;padding:7px 0;border-bottom:1px solid var(--line)}
+#people b{flex:1;overflow-wrap:anywhere}#people small{color:var(--soft);font-size:14px;font-weight:400;display:block}
+#people button{min-height:44px;padding:6px 12px;font-size:14px;background:#f1e9cd}#people button.on{background:var(--seek);color:#fff}
+#sets{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:12px}#sets label{display:grid;gap:4px;align-content:end}
+@media(min-width:900px){body[data-screen=lobby] #play{grid-template:100%/1fr 440px}}
+</style>
+<div id="play" hidden>
+<div id="map"></div>
+<div id="lobby">
+<div class="body">
+<section><div class="row"><div><p>Room code</p><h2 id="code"></h2></div><button id="share" class="fix blue">Invite</button><button id="leave1" class="fix plain">Leave</button></div></section>
+<section id="areabox"><h3>Play area</h3>
+<div class="tabs"><button id="mcircle" aria-pressed="true">Circle</button><button id="mpoly" aria-pressed="false">Draw a shape</button></div>
+<div id="circlebox"><label for="radius">Size: <span id="rlabel"></span></label><input id="radius" type="range" min="0" max="100" value="35"><p>Tap the map to move it.</p></div>
+<div id="polybox" hidden class="row"><p>Tap the map to add corners. <span id="plabel"></span></p><button id="undo" class="fix">Undo</button><button id="clear" class="fix">Clear</button></div>
+<button id="fit">Centre it on the group</button></section>
+<section><h3 id="phead"></h3><ul id="people"></ul></section>
+<section><h3>Game settings</h3><div id="sets"></div></section>
+</div>
+<div class="foot"><button id="start" class="main">Start game</button><p id="startnote"></p></div>
+</div></div>
+
+<style>
+#hud{position:fixed;inset:0;pointer-events:none;display:grid;grid-template-rows:auto 1fr auto;z-index:5}
+#hud>*{pointer-events:auto}
+.top{background:var(--role);color:#fff;padding:max(10px,env(safe-area-inset-top,0px)) 16px 12px}
+.top .line{display:flex;justify-content:space-between;align-items:end;gap:12px;max-width:760px;margin:auto}
+.top h2{font-size:28px}.top p{font-size:15px}
+.top .t{text-align:right}.top .t b{font-size:28px;font-weight:900;line-height:1.02;font-variant-numeric:tabular-nums;display:block}
+.bar{height:8px;background:#0003;border-radius:9px;margin:10px auto 0;overflow:hidden;max-width:760px}.bar i{display:block;height:100%;background:var(--sun);width:0}
+#hud .mid{pointer-events:none;padding:10px;display:flex;flex-direction:column;align-items:end;gap:8px}
+#hud .mid button{background:#fff;pointer-events:auto;min-height:46px;box-shadow:0 2px 0 #0003;font-size:15px;padding:8px 14px}
+#warn{align-self:stretch;background:var(--sun);border-radius:14px;padding:12px 16px;font-weight:700;pointer-events:auto}
+.dock{background:var(--paper);padding:14px 16px max(14px,env(safe-area-inset-bottom,0px));border-radius:20px 20px 0 0}
+.dock>div{max-width:760px;margin:auto;display:grid;gap:10px}
+.dock.alert{background:var(--sun);animation:pop .35s}.dock.alert .menu{background:#fff}.big{text-align:center}.big p{font-weight:700}.big b{display:block;font-size:clamp(84px,27vw,120px);font-weight:900;letter-spacing:.06em;line-height:1.1;font-variant-numeric:tabular-nums}@keyframes pop{from{transform:translateY(60%)}}
+#hud .menu{font-size:14px}.hold{position:relative;overflow:hidden;user-select:none;-webkit-user-select:none;touch-action:none}
+.hold i{position:absolute;inset:0;background:#0005;transform:scaleX(0);transform-origin:left}.hold.go i{transform:scaleX(1);transition:transform 1.2s linear}.hold span{position:relative}
+#flash{position:fixed;inset:0;border:14px solid var(--sun);pointer-events:none;opacity:0;z-index:7}#flash.go{animation:fl 1.4s}@keyframes fl{0%,40%{opacity:1}20%,60%{opacity:.2}100%{opacity:0}}
+#toast{position:fixed;left:16px;right:16px;bottom:calc(var(--dock,100px) + 14px);margin:auto;max-width:440px;width:fit-content;background:var(--ink);color:#fff;border-radius:14px;padding:12px 18px;font-weight:500;z-index:30;pointer-events:none}
+#pocket{position:fixed;inset:0;background:#000;color:#8b8677;z-index:40;display:grid;place-content:center;justify-items:center;text-align:center;gap:18px;padding:24px;touch-action:none}#pocket b{font-size:54px;font-weight:900;font-variant-numeric:tabular-nums}#pocket button{background:#222;color:#bbb}
+#over{position:fixed;inset:0;z-index:20;background:var(--sun);overflow:auto;padding:36px 20px}#over>div{max-width:520px;margin:auto;display:grid;gap:18px}#over h2{font-size:48px}
+#over #leave2{background:#fff}#over ul{list-style:none;margin:0;padding:6px 18px;background:var(--paper);border-radius:18px}#over li{display:flex;justify-content:space-between;gap:12px;padding:12px 0;border-bottom:1px solid var(--line)}#over li:last-child{border:0}#over li span{text-align:right}
+dialog{border:0;border-radius:20px;padding:22px;background:var(--paper);color:var(--ink);width:min(420px,calc(100vw - 32px))}dialog::backdrop{background:#0008}dialog>div{display:grid;gap:14px}
+#qr{background:#fff;border-radius:14px;padding:12px;justify-self:center;width:min(250px,100%)}#qr svg{display:block;width:100%;height:auto}#ilink{overflow-wrap:anywhere;font-weight:500;text-align:center}
+#net{position:fixed;top:0;left:0;right:0;background:var(--ink);color:#fff;text-align:center;padding:10px;z-index:50;font-weight:500}
+.dot{border-radius:50%;border:3px solid #fff;box-shadow:0 0 0 2px var(--ink);background:var(--c)}
+.pinm{display:flex;flex-direction:column;align-items:center;transform:translate(-50%,-100%);width:max-content;position:absolute}.pinm b{background:var(--c);color:#fff;border:2px solid #fff;border-radius:10px;padding:3px 9px;font:700 14px/1.2 Rubik,sans-serif;box-shadow:0 0 0 1px #0005;text-align:center}.pinm small{display:block;font:500 13px/1.2 Rubik,sans-serif}.pinm::after{content:"";width:12px;height:12px;border-radius:50%;background:var(--c);border:2px solid #fff;margin-top:2px;transform:translateY(8px)}
+.leaflet-control-attribution{font-size:11px}
+body[data-screen=game] .leaflet-bottom{bottom:var(--dock,150px)}
+</style>
+<div id="hud" hidden>
+<div class="top"><div class="line"><div><h2 id="role"></h2><p id="sub"></p></div><div class="t"><p id="tl"></p><b id="tv"></b></div></div><div class="bar"><i id="bar"></i></div></div>
+<div class="mid"><div id="warn" hidden></div><button id="follow">Find me</button><button id="whole">Show area</button><button id="pocketbtn">Pocket mode</button></div>
+<div class="dock"><div id="dock"></div></div>
+</div>
+<div id="flash"></div>
+<div id="over" hidden><div><h2 id="ohead"></h2><p id="osub"></p><ul id="olist"></ul><button id="again" class="main">Back to lobby</button><button id="leave2">Leave</button></div></div>
+<div id="pocket" hidden><p id="pktxt"></p><b id="pktime"></b><p>Keep the app open like this. If you lock the phone, your GPS stops.</p><button class="hold" id="unpocket"><i></i><span>Hold to open the map</span></button></div>
+<dialog id="invite"><div><h3>Invite players</h3><p>Scan this with a phone camera, or send the link.</p><div id="qr"></div><p id="ilink"></p><button id="sendlink" class="blue">Send link</button><button id="copylink">Copy link</button><button id="closeinvite">Done</button></div></dialog>
+<dialog id="rules"><div><h3>Before you play</h3><p>This game shares your location with the people in your lobby when it pings. It stops when you leave.</p><p>Watch for traffic and look up while you run. Stay off private land. Under 16s should have an adult's OK.</p><button id="agree" class="main">OK, let's play</button><button id="disagree">Not now</button></div></dialog>
+<dialog id="menu"><div><h3>Game menu</h3><button id="endgame" class="red hold"><i></i><span>Hold to end the game for everyone</span></button><button id="leavegame" class="hold"><i></i><span>Hold to leave the game</span></button><button id="closemenu">Keep playing</button></div></dialog>
+<div id="toast" role="status" hidden></div><div id="net" hidden>Reconnecting…</div>
+
+<script src="config.js"></script><script src="leaflet/leaflet.js"></script><script src="qrcode.js"></script><script src="game.js"></script><script src="practice.js"></script><script src="app.js"></script>
+</body></html>
