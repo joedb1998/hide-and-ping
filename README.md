@@ -17,9 +17,16 @@ Lobbies are kept in memory, so a restart ends any game in progress. Run one inst
 Install Node.js, then run `npm install` and `npm start` in this folder and open http://localhost:3000.
 Phones can't use that address, because browsers only allow GPS on https links.
 
+## Phone apps
+
+- `android/` and `ios/` are small native apps that show the live game, so website updates reach them without a new download. They keep GPS going while the phone is locked.
+- GitHub builds and tests them on virtual phones when their code changes. Results go to the `android-build` and `ios-build` branches.
+- The Android download is `public/hide-and-ping.apk`, shared from `/download.html`. New versions must be signed with the same private key, which is not in this project.
+- The iPhone app needs a paid Apple Developer account before it can be installed on real phones. Until then iPhone players use the website.
+
 ## Good to know
 
-- Phones must keep the game open with the screen on. Browsers stop GPS when the phone locks. Pocket mode blacks out the screen and ignores knocks.
+- In a browser, phones must keep the game open with the screen on, because browsers stop GPS when the phone locks. The Android app doesn't have this limit. Pocket mode blacks out the screen and ignores knocks.
 - Positions stay on the server. A phone is only sent what its player may see, when a ping happens. Nothing is saved to disk.
 - The map comes from OpenFreeMap, which is free with no usage limits. If it can't load, the game falls back to OpenStreetMap picture tiles. To use another provider's picture tiles, set `TILE_URL` in Render's environment settings.
 

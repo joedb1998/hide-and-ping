@@ -1,0 +1,21 @@
+name: iPhone app
+on: { push: { branches: [main], paths: ['ios/**', 'test/**', '.github/workflows/ios.yml'] }, workflow_dispatch: {} }
+permissions: { contents: write }
+concurrency: { group: ios, cancel-in-progress: true }
+jobs:
+  ios:
+    runs-on: macos-15
+    timeout-minutes: 45
+    steps:
+      - uses: actions/checkout@v5
+      - run: npm ci --ignore-scripts && mkdir -p out && brew install -q xcodegen
+      - run: set -o pipefail; cd ios && xcodegen && xcodebuild -project HideAndPing.xcodeproj -scheme HideAndPing -configuration Debug -sdk iphonesimulator -derivedDataPath build CODE_SIGNING_ALLOWED=NO ARCHS=arm64 build 2>&1 | tee ../out/ios-build.txt | tail -30
+      - run: |
+          U=$(xcrun simctl list devices available -j | python3 -c "import json,sys; d=json.load(sys.stdin)['devices']; print([x['udid'] for k in sorted(d) if 'iOS' in k for x in d[k] if 'iPhone' in x['name']][-1])")
+          xcrun simctl boot $U && xcrun simctl bootstatus $U -b
+          xcrun simctl install booted ios/build/Build/Products/Debug-iphonesimulator/HideAndPing.app
+          node test/phone.js ios > out/ios-test.txt 2>&1; echo "exit $?" >> out/ios-test.txt; cat out/ios-test.txt
+      - if: always()
+        run: |
+          cd out && git init -q -b ios-build && git config user.name builder && git config user.email builder@users.noreply.github.com && git add -A && git commit -qm "iOS build ${{ github.sha }}"
+          git push -qf https://x-access-token:${{ github.token }}@github.com/${{ github.repository }} ios-build

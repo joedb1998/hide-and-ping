@@ -276,8 +276,8 @@
   addEventListener('resize', () => map && map.invalidateSize());
 
   if (!window.PRACTICE_ONLY) {
-    $('privlink').hidden = false; if (App) $('locktip').textContent = "You can also lock your phone. The app keeps your GPS going and buzzes when it pings.";
-    else if (/Android/.test(navigator.userAgent)) $('getapp').hidden = false;
+    $('privlink').hidden = false; if (App) $('bgnote').hidden = false, $('locktip').textContent = "You can also lock your phone. The app keeps your GPS going and buzzes when it pings.";
+    else { $('getapp').hidden = matchMedia('(display-mode: standalone)').matches; if (!/Android/.test(navigator.userAgent)) $('getapp').textContent = 'Get it on your phone'; }
     if (navigator.serviceWorker) navigator.serviceWorker.register('sw.js').catch(() => {});
     // Pick up new versions by itself, but only on the home screen so it never interrupts a game.
     const fresh = async () => {
