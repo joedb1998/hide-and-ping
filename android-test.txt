@@ -1,0 +1,11 @@
+Hide and Ping is running on http://localhost:3000
+OK lobby made
+OK the phone joined
+OK the phone has GPS
+OK seeking
+locked, then moved 250 m
+OK a ping shows the locked phone at its new spot
+OK the locked phone buzzes with its code
+page after waking: {"id":1,"result":{"result":{"type":"string","value":"Seeker close! If you're tagged, let them type this in.\n\n678\nHold if you're caught\nMenu | true"}}}
+ALL PASSED
+exit 0
